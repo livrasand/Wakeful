@@ -1,0 +1,171 @@
+name: Publish release
+
+on:
+  push:
+    branches:
+      - beta
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: Release tag (for example, v0.1.0)
+        required: true
+        type: string
+      release_channel:
+        description: Release channel to publish
+        required: false
+        default: stable
+        type: choice
+        options:
+          - stable
+          - beta
+      prerelease:
+        description: Mark the GitHub release as a prerelease
+        required: false
+        default: false
+        type: boolean
+      create_discussion:
+        description: Create a discussion for the release
+        required: false
+        default: false
+        type: boolean
+      discussion_category:
+        description: Discussion category used when "Create a discussion" is enabled (must already exist in the repository)
+        required: false
+        default: Announcements
+        type: string
+
+permissions:
+  contents: write  # needed by the publish job to create the GitHub release
+
+env:
+  RELEASE_CHANNEL: ${{ github.event_name == 'push' && 'canary' || inputs.release_channel || 'stable' }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # macOS Apple Silicon
+          - target: aarch64-apple-darwin
+            arch: arm64
+          # macOS Intel x64
+          - target: x86_64-apple-darwin
+            arch: x64
+          # macOS Universal (ARM64 + x64)
+          - target: universal-apple-darwin
+            arch: universal
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Resolve version
+        id: version
+        run: |
+          version="$(xcodebuild -project src/Wakeful.xcodeproj -scheme Wakeful -configuration Release -showBuildSettings 2>/dev/null | awk -F' = ' '/ MARKETING_VERSION = /{print $2; exit}')"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version: $version"
+      - name: Build app (ad-hoc signed)
+        run: |
+          set -euo pipefail
+          derived="build/DerivedData"
+          if [ "${{ matrix.arch }}" = "universal" ]; then
+            archs="arm64 x86_64"
+          else
+            archs="${{ matrix.arch }}"
+          fi
+          xcodebuild \
+            -project src/Wakeful.xcodeproj \
+            -scheme Wakeful \
+            -configuration Release \
+            -derivedDataPath "$derived" \
+            -destination 'generic/platform=macOS' \
+            ARCHS="$archs" ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
+            build
+      - name: Verify macOS ad-hoc signature
+        run: |
+          app_path="build/DerivedData/Build/Products/Release/Wakeful.app"
+          test -d "$app_path"
+          codesign --verify --deep --strict --verbose=2 "$app_path"
+      - name: Create DMG
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          app_path="build/DerivedData/Build/Products/Release/Wakeful.app"
+          stage="$(mktemp -d)"
+          cp -R "$app_path" "$stage/"
+          ln -s /Applications "$stage/Applications"
+          dmg="Wakeful_${version}_${{ matrix.arch }}.dmg"
+          hdiutil create -volname "Wakeful ${version}" -srcfolder "$stage" -ov -format UDZO "$dmg"
+          echo "Created $dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundles-${{ matrix.arch }}
+          path: '*.dmg'
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      discussions: write  # needed when a release discussion is requested
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Resolve release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag_name }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            # Pushes to beta publish v<version>-canary.<n>, n = previous canary number + 1.
+            base="$(grep -m1 'MARKETING_VERSION = ' src/Wakeful.xcodeproj/project.pbxproj | sed -E 's/.*MARKETING_VERSION = ([^;]+);.*/\1/' | tr -d ' ')"
+            last="$(gh release list --limit 1000 --json tagName --jq '.[].tagName' | sed -n "s/^v${base}-canary\.\([0-9][0-9]*\)$/\1/p" | sort -n | tail -n1)"
+            tag="v${base}-canary.$(( ${last:-0} + 1 ))"
+            prerelease=true
+          else
+            tag="$INPUT_TAG"
+            prerelease="$INPUT_PRERELEASE"
+          fi
+          # Any tag with a suffix (-canary.N, -beta.N) is always a prerelease.
+          case "$tag" in
+            *-*) prerelease=true ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          echo "Release tag: $tag (prerelease: $prerelease)"
+      - name: Prepare release assets and checksums
+        run: |
+          mkdir release
+          find dist -type f \( -iname '*.dmg' -o -iname '*.zip' \) -exec cp {} release/ \;
+          test -n "$(find release -type f -print -quit)"
+          (cd release && sha256sum * > SHA256SUMS)
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.tag.outputs.tag }}
+          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
+          CREATE_DISCUSSION: ${{ inputs.create_discussion }}
+          DISCUSSION_CATEGORY: ${{ inputs.discussion_category }}
+        run: |
+          extra_args=()
+          if [ "$PRERELEASE" = "true" ]; then
+            extra_args+=(--prerelease)
+          fi
+          if [ "$CREATE_DISCUSSION" = "true" ]; then
+            if [ -z "$DISCUSSION_CATEGORY" ]; then
+              echo "Creating a discussion requires a discussion_category."
+              exit 1
+            fi
+            extra_args+=(--discussion-category "$DISCUSSION_CATEGORY")
+          fi
+          gh release create "$TAG_NAME" release/* "${extra_args[@]}" \
+            --target "$GITHUB_SHA" --title "$TAG_NAME" --generate-notes
