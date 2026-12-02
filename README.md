@@ -11,7 +11,7 @@ Download pre-compiled binaries from the latest release:
 
 <a href="https://github.com/livrasand/Wakeful/releases">
   <img src="https://raw.githubusercontent.com/rubenpgrady/get-it-on-github/refs/heads/main/get-it-on-github.png" alt="Get it on GitHub" height="96" />
-</a> <a href="https://redirect.updainium.livrasand.com/?url=https%3A%2F%2Fgithub.com%2Flivrasand%Wakeful">
+</a> <a href="https://redirect.updainium.livrasand.com/?url=https://github.com/livrasand/Wakeful">
   <img src="https://raw.githubusercontent.com/livrasand/Updainium/master/static/badge_updainium.png" alt="Add to Updainium" height="96" />
 </a>
 
