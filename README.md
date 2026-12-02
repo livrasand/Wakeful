@@ -1,4 +1,4 @@
-<img src="https://github.caffeine-app.net/assets/icon.png" alt="Icon" width="239"/>
+<img src="https://raw.githubusercontent.com/livrasand/Wakeful/master/assets/icon.png" alt="Icon" width="239"/>
 
 # Wakeful
 ### Don't let your Mac fall asleep.
@@ -17,17 +17,17 @@ Download pre-compiled binaries from the latest release:
 
 ### Usage
 
-Wakeful puts a coffee cup icon in the right side of your menu bar. Click the cup to toggle whether Wakeful is active or not -- a full cup means Wakeful will prevent your Mac from automatically going to sleep, dimming the screen or starting screen savers. An empty cup means your Mac will sleep normally.
+Wakeful puts a moon icon in the right side of your menu bar. Click the moon to toggle whether Wakeful is active or not -- a filled moon means Wakeful will prevent your Mac from automatically going to sleep, dimming the screen or starting screen savers. An empty moon means your Mac will sleep normally.
 
-<img src="https://github.caffeine-app.net/assets/menubar.png" alt="Menubar" width="277"/>
+<img src="https://raw.githubusercontent.com/livrasand/Wakeful/master/assets/menubar.png" alt="Menubar" width="277"/>
 
 For more control, right-click (or ⌘-click) the icon to show the menu. From here, you can access the preferences window or set a timeout if you only need Wakeful to prevent sleep for a little while.
 
-<img src="https://github.caffeine-app.net/assets/menu.png" alt="Menu" width="293"/>
+<img src="https://raw.githubusercontent.com/livrasand/Wakeful/master/assets/menu.png" alt="Menu" width="293"/>
 
 Wakeful is intended to be simple, yet powerful. Options you can configure include whether to start Wakeful automatically every time you start up your Mac, whether Wakeful should activate every time it starts, and a default duration if you always want Wakeful to turn itself off after a set time.
 
-<img src="https://github.caffeine-app.net/assets/preferences.png" alt="Preferences" width="645"/>
+<img src="https://raw.githubusercontent.com/livrasand/Wakeful/master/assets/preferences.png" alt="Preferences" width="645"/>
 
 ### Project Principles
 
