@@ -6,11 +6,10 @@ git_remotes:
 - github.com
 - origin
 publishers:
-- sparkle
 post_publish_template: |
   array(
-      APP_NAME => "Caffeine",
-      APP_TITLE => _("Caffeine"),
+      APP_NAME => "Wakeful",
+      APP_TITLE => _("Wakeful"),
       APP_VERSION => "{{version}}",
       APP_SIZE => "{{size}}",
       APP_IMAGES => "/images/tahoe",
@@ -23,17 +22,8 @@ post_publish_template: |
       APP_HIDDEN => false
   )
 post_publish_commands:
-- nova --wait ~/Sites/Online/caffeine-app.net/www/website/config/apps.config.php
-- git -C ~/Sites/Online/caffeine-app.net add www/website/config/apps.config.php && git -C ~/Sites/Online/caffeine-app.net commit -m "Release {{version}}"
-- git -C ~/Sites/Online/caffeine-app.net push origin
-- transmit www.caffeine-app.net
-- gh release create v{{version}} sparkle/release/{{zip_name}} --title "{{app_name}} {{version}}" --notes-file sparkle/release/{{app_name}}_{{version}}.html -R domzilla/Caffeine
+- nova --wait ~/Sites/Online/wakeful-app.net/www/website/config/apps.config.php
+- git -C ~/Sites/Online/wakeful-app.net add www/website/config/apps.config.php && git -C ~/Sites/Online/wakeful-app.net commit -m "Release {{version}}"
+- git -C ~/Sites/Online/wakeful-app.net push origin
+- transmit www.wakeful-app.net
 - echo "Release {{version}} complete"
-sparkle:
-  app_name: Caffeine
-  s3_bucket: dr-caffeine-mac
-  aws_region: eu-central-1
-  release_dir: sparkle/release
-  generate_appcast: ~/bin/sparkle/generate_appcast
-  signing_account: ed25519
-  editor: nova --wait
