@@ -51,8 +51,8 @@ jobs:
             arch: arm64
           # macOS Intel x64
           - target: x86_64-apple-darwin
-            arch: x64
-          # macOS Universal (ARM64 + x64)
+            arch: x86_64
+          # macOS Universal (ARM64 + x86_64)
           - target: universal-apple-darwin
             arch: universal
     runs-on: macos-latest
